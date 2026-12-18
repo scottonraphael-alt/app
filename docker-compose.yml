@@ -5,12 +5,14 @@ networks:
     external: true
 
 services:
-  # Base de données MongoDB (non exposée sur l'hôte : accessible uniquement via le réseau Docker)
+  # Base de données MongoDB accessible depuis l'hôte et le réseau Docker
   mongodb:
     # Fixer la version réellement utilisée : docker exec emergent-mongodb mongod --version
     image: mongo:${MONGO_VERSION:?MONGO_VERSION}
     container_name: emergent-mongodb
     restart: unless-stopped
+    ports:
+      - "27017:27017"
     healthcheck:
       test:
         - CMD-SHELL
