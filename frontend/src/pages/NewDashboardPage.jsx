@@ -153,13 +153,6 @@ const pills = [
 ].filter(Boolean);
 
   const quickCards = [
-    isOperateur && {
-      to: "/operateur/archives-salons-prives",
-      title: "Archives des salons privés",
-      description: "Consulter les historiques sauvegardés des salons entre membres.",
-      tone: "blue",
-      Icon: FileText,
-    },
     canSeeModeration && {
       to: "/moderation/casiers",
       title: "Accéder au casier",
@@ -198,7 +191,7 @@ const pills = [
     {id:'next-actions',label:'À traiter maintenant',width:12,content:<NextActionsWidget tickets={tickets} helperId={helper?.id} canSeeTickets={canSeeHelperModule || isResponsable} canSeeProjects={canSeeAnimateur} canSeeAgenda={canSeeStaff} isResponsable={isResponsable}/>},
     canSeeStaff && {id:'day',label:'Ma journée',width:8,content:<MyDayWidget day={myDay}/>},
     canSeeStaff && {id:'team',label:'Équipe en ligne',width:4,content:<TeamOnlineWidget helperId={helper?.id} enabled={canSeeStaff}/>},
-    (isStaff || isResponsable || isServerAdmin) && {id:'casework',label:'Dossiers des membres',width:12,content:<section className="nd-casework-module" aria-labelledby="member-casework-title"><p className="iris-section-kicker">CHAQUE ÉCHANGE À SA PLACE</p><h2 id="member-casework-title">Dossiers des membres</h2><p>Retrouvez les échanges privés et les formulaires, de leur ouverture à leur archivage.</p><CaseworkDashboardLinks isStaff={isStaff} isResponsable={isResponsable} isServerAdmin={isServerAdmin}/></section>},
+    (isStaff || isResponsable || isServerAdmin || isOperateur) && {id:'casework',label:'Dossiers des membres',width:12,content:<section className="nd-casework-module" aria-labelledby="member-casework-title"><p className="iris-section-kicker">CHAQUE ÉCHANGE À SA PLACE</p><h2 id="member-casework-title">Dossiers des membres</h2><p>Retrouvez les échanges privés et les formulaires, de leur ouverture à leur archivage.</p><CaseworkDashboardLinks isStaff={isStaff} isResponsable={isResponsable} isServerAdmin={isServerAdmin} isOperateur={isOperateur}/></section>},
     {id:'music',label:'Karaoké & blind test',width:12,content:<nav className="nd-helper-v2-shortcuts" aria-label="Animations musicales"><Link to="/karaoke" className="nd-helper-v2-shortcut nd-helper-v2-shortcut--clay" data-iris-reveal="message" data-iris-link=""><span className="nd-helper-v2-shortcut-copy"><strong>🎤 Karaoké & blind test</strong><small>Chanter ensemble, réserver une chanson et jouer avec OasisLink.</small></span><ArrowRight size={18}/></Link></nav>},
     isResponsable && {id:'responsable',label:'Outils responsable',width:12,content:<ResponsableToolsModule/>},
     quickCards.length>0 && {id:'shortcuts',label:'Accès principaux',width:12,content:(        <nav
