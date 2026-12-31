@@ -43,8 +43,10 @@ const categorizeFilename = (filename) => {
 };
 
 
-export default function ChannelArchiveWorkspacePage() {
+export default function ChannelArchiveWorkspacePage({ privateRooms = false }) {
   const { archiveId } = useParams();
+  const apiBase = privateRooms ? "/private-room-archives" : "/channel-archives";
+  const pageBase = privateRooms ? "/operateur/archives-salons-prives" : "/responsable/archives-salons";
 
   useEffect(() => {
     document.body.classList.add("archive-workspace-no-nav");
@@ -67,7 +69,7 @@ export default function ChannelArchiveWorkspacePage() {
       setLoading(true);
       setError("");
       try {
-        const response = await api.get(`/channel-archives/${archiveId}`);
+        const response = await api.get(`${apiBase}/${archiveId}`);
         setArchive(response.data);
       } catch (requestError) {
         setError(getErrorMessage(requestError));
@@ -76,7 +78,7 @@ export default function ChannelArchiveWorkspacePage() {
       }
     };
     load();
-  }, [archiveId]);
+  }, [apiBase, archiveId]);
 
   useEffect(() => () => {
     if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
@@ -89,14 +91,14 @@ export default function ChannelArchiveWorkspacePage() {
     if (archive?.status !== "importing") return undefined;
     const interval = setInterval(async () => {
       try {
-        const response = await api.get(`/channel-archives/${archiveId}`);
+        const response = await api.get(`${apiBase}/${archiveId}`);
         setArchive(response.data);
       } catch {
         // erreur transitoire de polling, on retentera au prochain tick
       }
     }, 2000);
     return () => clearInterval(interval);
-  }, [archive?.status, archiveId]);
+  }, [archive?.status, apiBase, archiveId]);
 
   const normalizedText = searchText.trim().toLowerCase();
   const normalizedAuthor = searchAuthor.trim().toLowerCase();
@@ -141,7 +143,7 @@ export default function ChannelArchiveWorkspacePage() {
   const sync = async () => {
     setSyncing(true);
     try {
-      const response = await api.post(`/channel-archives/${archiveId}/sync`);
+      const response = await api.post(`${apiBase}/${archiveId}/sync`);
       setArchive(response.data);
       toast.success("Resynchronisation lancée en arrière-plan.");
     } catch (requestError) {
@@ -154,9 +156,9 @@ export default function ChannelArchiveWorkspacePage() {
   const deleteArchive = async () => {
     if (!window.confirm("Supprimer définitivement cette archive de salon et ses fichiers ? Cette action est irréversible.")) return;
     try {
-      await api.delete(`/channel-archives/${archiveId}`);
+      await api.delete(`${apiBase}/${archiveId}`);
       toast.success("Archive supprimée.");
-      navigate("/responsable/archives-salons");
+      navigate(pageBase);
     } catch (requestError) {
       toast.error(getErrorMessage(requestError));
     }
@@ -169,17 +171,17 @@ export default function ChannelArchiveWorkspacePage() {
     <section className="aw-page" data-testid="channel-archive-workspace-page">
       <header className="workspace-header">
         <div className="workspace-title">
-          <Link to="/responsable/archives-salons" className="back-link" data-testid="channel-archive-back-link"><ChevronLeft size={16} /> Archives de salons</Link>
+          <Link to={pageBase} className="back-link" data-testid="channel-archive-back-link"><ChevronLeft size={16} /> {privateRooms ? "Archives des salons privés" : "Archives de salons"}</Link>
           <div className="member-title" data-testid="channel-archive-header">
-            <span><p>ESPACE RESPONSABLE · SAUVEGARDE DE SALON</p><h1>#{archive.channel_name}</h1></span>
+            <span><p>{privateRooms ? "ESPACE OPÉRATEUR · SALON PRIVÉ" : "ESPACE RESPONSABLE · SAUVEGARDE DE SALON"}</p><h1>#{archive.channel_name}</h1></span>
           </div>
         </div>
         <div className="workspace-actions">
           <Link to="/" className="aw-home">Accueil <ArrowRight size={18} aria-hidden="true" /></Link>
-          <button className="secondary-button" disabled={syncing || archive.status === "importing"} onClick={sync} type="button" data-testid="sync-channel-archive-button">
+          {!privateRooms && <button className="secondary-button" disabled={syncing || archive.status === "importing"} onClick={sync} type="button" data-testid="sync-channel-archive-button">
             {syncing || archive.status === "importing" ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} Synchroniser
-          </button>
-          <button className="danger-button" onClick={deleteArchive} type="button" data-testid="delete-channel-archive-button"><Trash2 size={16} /> Supprimer</button>
+          </button>}
+          {!privateRooms && <button className="danger-button" onClick={deleteArchive} type="button" data-testid="delete-channel-archive-button"><Trash2 size={16} /> Supprimer</button>}
         </div>
       </header>
 
@@ -237,7 +239,7 @@ export default function ChannelArchiveWorkspacePage() {
               data-testid="channel-archive-import-error-banner"
               style={{ padding: "10px 14px", margin: "0 0 14px", border: "1px solid rgba(185,28,28,0.3)", borderRadius: "12px", background: "rgba(185,28,28,0.06)", color: "#b91c1c", fontSize: "13px" }}
             >
-              Le dernier import a échoué{archive.error_message ? ` : ${archive.error_message}` : "."} Cliquez sur « Synchroniser » pour réessayer.
+              Le dernier import a échoué{archive.error_message ? ` : ${archive.error_message}` : "."} {privateRooms ? "Réessaie depuis la liste des sauvegardes." : "Cliquez sur « Synchroniser » pour réessayer."}
             </div>
           )}
 

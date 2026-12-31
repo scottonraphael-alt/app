@@ -29,15 +29,14 @@ function ImportProgress({ archive, onRetry }) {
     return (
       <div className="rca-progress rca-progress--failed">
         <p>Import interrompu.</p>
-
-        <button
+        {onRetry && <button
           type="button"
           className="cz-button cz-button--compact"
           onClick={() => onRetry(archive.id)}
         >
           <RotateCcw size={14} aria-hidden="true" />
           Réessayer
-        </button>
+        </button>}
       </div>
     );
   }
@@ -82,7 +81,9 @@ function ImportProgress({ archive, onRetry }) {
   );
 }
 
-export default function ResponsableChannelArchivesPage() {
+export default function ResponsableChannelArchivesPage({ privateRooms = false }) {
+  const apiBase = privateRooms ? "/private-room-archives" : "/channel-archives";
+  const pageBase = privateRooms ? "/operateur/archives-salons-prives" : "/responsable/archives-salons";
   const [archives, setArchives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [channelId, setChannelId] = useState("");
@@ -103,11 +104,11 @@ export default function ResponsableChannelArchivesPage() {
     setLoading(true);
 
     api
-      .get("/channel-archives")
+      .get(apiBase)
       .then((response) => setArchives(response.data))
       .catch((error) => toast.error(getErrorMessage(error)))
       .finally(() => setLoading(false));
-  }, []);
+  }, [apiBase]);
 
   useEffect(() => {
     loadArchives();
@@ -126,13 +127,13 @@ export default function ResponsableChannelArchivesPage() {
       if (!hasActiveImport) return;
 
       api
-        .get("/channel-archives")
+        .get(apiBase)
         .then((response) => setArchives(response.data))
         .catch(() => undefined);
     }, POLL_INTERVAL_MS);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [apiBase]);
 
   const createArchive = async (event) => {
     event.preventDefault();
@@ -142,7 +143,7 @@ export default function ResponsableChannelArchivesPage() {
     setCreating(true);
 
     try {
-      const response = await api.post("/channel-archives", {
+      const response = await api.post(apiBase, {
         channel_id: channelId.trim(),
         title: title.trim() || undefined,
       });
@@ -164,7 +165,7 @@ export default function ResponsableChannelArchivesPage() {
   const retryArchive = async (archiveId) => {
     try {
       const response = await api.post(
-        `/channel-archives/${archiveId}/sync`
+        `${apiBase}/${archiveId}/sync`
       );
 
       setArchives((current) =>
@@ -189,7 +190,7 @@ export default function ResponsableChannelArchivesPage() {
     }
 
     try {
-      await api.delete(`/channel-archives/${archiveId}`);
+      await api.delete(`${apiBase}/${archiveId}`);
 
       setArchives((current) =>
         current.filter((archive) => archive.id !== archiveId)
@@ -218,17 +219,18 @@ export default function ResponsableChannelArchivesPage() {
   return (
     <section
       className="cz-page rca-page"
-      data-testid="responsable-channel-archives-page"
+      data-testid={privateRooms ? "operator-private-room-archives-page" : "responsable-channel-archives-page"}
     >
       <header className="cz-header">
         <div className="cz-header-copy">
-          <p className="cz-eyebrow">ESPACE RESPONSABLE</p>
+          <p className="cz-eyebrow">{privateRooms ? "ESPACE OPÉRATEUR" : "ESPACE RESPONSABLE"}</p>
 
-          <h1>Sauvegardes de salons</h1>
+          <h1>{privateRooms ? "Sauvegardes des salons privés" : "Sauvegardes de salons"}</h1>
 
           <p className="cz-intro">
-            Importez un salon Discord, suivez la progression et
-            consultez les archives disponibles.
+            {privateRooms
+              ? "Consultez les historiques sauvegardés des salons privés entre membres."
+              : "Importez un salon Discord, suivez la progression et consultez les archives disponibles."}
           </p>
         </div>
 
@@ -240,7 +242,7 @@ export default function ResponsableChannelArchivesPage() {
         </div>
       </header>
 
-      <section className="cz-panel rca-create-panel">
+      {!privateRooms && <section className="cz-panel rca-create-panel">
         <header className="cz-panel-header">
           <span className="cz-panel-icon" aria-hidden="true">
             <Radio size={23} />
@@ -284,7 +286,7 @@ export default function ResponsableChannelArchivesPage() {
             </button>
           </form>
         </div>
-      </section>
+      </section>}
 
       <div className="rca-metrics">
         <div data-iris-reveal="badge" className="rca-metric">
@@ -336,9 +338,7 @@ export default function ResponsableChannelArchivesPage() {
             <div className="rca-state">
               <Archive size={32} aria-hidden="true" />
               <h2>Aucune sauvegarde pour le moment.</h2>
-              <p>
-                Importez un salon Discord pour créer la première archive.
-              </p>
+              <p>{privateRooms ? "Les sauvegardes apparaîtront après l’ouverture d’un salon privé." : "Importez un salon Discord pour créer la première archive."}</p>
             </div>
           ) : (
             <div className="rca-list">
@@ -376,14 +376,14 @@ export default function ResponsableChannelArchivesPage() {
 
                   <div className="rca-card-actions">
                     <Link
-                      to={`/responsable/archives-salons/${archive.id}`}
+                      to={`${pageBase}/${archive.id}`}
                       className="cz-button cz-button--primary"
                     >
                       Consulter
                       <ArrowRight size={15} aria-hidden="true" />
                     </Link>
 
-                    <button
+                    {!privateRooms && <button
                       type="button"
                       className="rca-danger"
                       onClick={() => deleteArchive(archive.id)}
@@ -392,7 +392,7 @@ export default function ResponsableChannelArchivesPage() {
                       }`}
                     >
                       <Trash2 size={15} aria-hidden="true" />
-                    </button>
+                    </button>}
                   </div>
                 </article>
               ))}

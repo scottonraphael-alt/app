@@ -56,6 +56,7 @@ FAVORITE_PAGES = {
     "calendrier_projets": ("Calendrier projets", "/animateur/calendrier", {"animateur", "responsable"}),
     "logs": ("Logs", "/responsable/auth-logs", {"responsable"}),
     "archives_salons": ("Archives salons", "/responsable/archives-salons", {"responsable"}),
+    "archives_salons_prives": ("Archives salons privés", "/operateur/archives-salons-prives", {"operateur"}),
     "annonces": ("Annonces", "/responsable/annonces", {"responsable"}),
     "statistiques": ("Statistiques", "/responsable/statistiques", {"responsable"}),
     "acces_sanctions": ("Accès sanctions", "/responsable/acces-sanctions", {"responsable"}),
@@ -84,7 +85,7 @@ def _allowed_pages(flags: dict) -> list[str]:
 
 
 def _default_favorites(allowed: list[str]) -> list[str]:
-    wanted = ["suivis", "calendrier", "reunions", "taches", "casier", "projets", "calendrier_projets", "logs", "statistiques"]
+    wanted = ["suivis", "calendrier", "reunions", "taches", "casier", "archives_salons_prives", "projets", "calendrier_projets", "logs", "statistiques"]
     return [key for key in wanted if key in allowed][:6] or [key for key in allowed if key != "profil"][:4]
 
 

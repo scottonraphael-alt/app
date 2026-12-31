@@ -377,6 +377,15 @@ function AuthenticatedApp({
           />
 
           <Route
+            path="/operateur/archives-salons-prives"
+            element={isOperateur ? <ResponsableChannelArchivesPage privateRooms /> : <Navigate to={defaultRoute} replace />}
+          />
+          <Route
+            path="/operateur/archives-salons-prives/:archiveId"
+            element={isOperateur ? <ChannelArchiveWorkspacePage privateRooms /> : <Navigate to={defaultRoute} replace />}
+          />
+
+          <Route
             path="/moderation/casiers"
             element={
               canSeeOperateur ? (

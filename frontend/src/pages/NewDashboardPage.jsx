@@ -153,6 +153,13 @@ const pills = [
 ].filter(Boolean);
 
   const quickCards = [
+    isOperateur && {
+      to: "/operateur/archives-salons-prives",
+      title: "Archives des salons privés",
+      description: "Consulter les historiques sauvegardés des salons entre membres.",
+      tone: "blue",
+      Icon: FileText,
+    },
     canSeeModeration && {
       to: "/moderation/casiers",
       title: "Accéder au casier",

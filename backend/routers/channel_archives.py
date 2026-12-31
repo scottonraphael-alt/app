@@ -21,13 +21,14 @@ from models.channel_archive import (
 )
 from models.ticket import AuthenticatedHelper
 from services import file_response_service
-from services.auth_service import current_responsable
+from services.auth_service import current_helper, current_operateur, current_responsable, is_operateur_helper, is_responsable_helper
 from services.discord_service import DiscordService
 from services.file_response_service import stream_local_file
 from services.storage_service import channel_archive_attachment_path, put_object_from_file
 
 
 router = APIRouter(prefix="/channel-archives", tags=["channel-archives"])
+private_router = APIRouter(prefix="/private-room-archives", tags=["private-room-archives"])
 logger = logging.getLogger(__name__)
 
 # Garde une référence forte sur les imports en cours : sans ça, asyncio peut garbage-collecter
@@ -235,8 +236,11 @@ async def _run_import(archive_id: str, channel_id: str) -> None:
         )
 
 
-async def archive_or_404(archive_id: str) -> dict:
-    archive = await db.channel_archives.find_one({"id": archive_id}, {"_id": 0})
+async def archive_or_404(archive_id: str, *, include_private: bool = False) -> dict:
+    query = {"id": archive_id}
+    if not include_private:
+        query["private_room_id"] = {"$exists": False}
+    archive = await db.channel_archives.find_one(query, {"_id": 0})
     if not archive:
         raise HTTPException(status_code=404, detail="Archive de salon introuvable.")
     return archive
@@ -246,7 +250,55 @@ async def archive_or_404(archive_id: str) -> dict:
 async def list_channel_archives(
     _: AuthenticatedHelper = Depends(current_responsable),
 ) -> list[ChannelArchiveSummary]:
-    return await db.channel_archives.find({}, {"_id": 0, "transcript": 0}).sort("updated_at", -1).to_list(250)
+    return await db.channel_archives.find(
+        {"private_room_id": {"$exists": False}}, {"_id": 0, "transcript": 0}
+    ).sort("updated_at", -1).to_list(250)
+
+
+@private_router.get("")
+async def list_private_room_archives(
+    _: AuthenticatedHelper = Depends(current_operateur),
+) -> list[dict]:
+    return await db.channel_archives.find(
+        {"private_room_id": {"$exists": True}}, {"_id": 0, "transcript": 0}
+    ).sort("updated_at", -1).to_list(250)
+
+
+@private_router.get("/{archive_id}")
+async def get_private_room_archive(
+    archive_id: str,
+    _: AuthenticatedHelper = Depends(current_operateur),
+) -> dict:
+    archive = await db.channel_archives.find_one(
+        {"id": archive_id, "private_room_id": {"$exists": True}}, {"_id": 0}
+    )
+    if not archive:
+        raise HTTPException(status_code=404, detail="Archive de salon privé introuvable.")
+    return archive
+
+
+@private_router.post("/{archive_id}/sync")
+async def sync_private_room_archive(
+    archive_id: str,
+    _: AuthenticatedHelper = Depends(current_operateur),
+) -> dict:
+    archive = await db.channel_archives.find_one(
+        {"id": archive_id, "private_room_id": {"$exists": True}}, {"_id": 0}
+    )
+    if not archive:
+        raise HTTPException(status_code=404, detail="Archive de salon privé introuvable.")
+    if archive.get("status") == "importing":
+        raise HTTPException(status_code=409, detail="Une sauvegarde est déjà en cours.")
+    room = await db.member_private_rooms.find_one({"_id": archive.get("private_room_id"), "status": "open"})
+    if not room:
+        raise HTTPException(status_code=409, detail="Ce salon est fermé ; son archive finale est conservée dans Iris.")
+    await db.channel_archives.update_one(
+        {"id": archive_id},
+        {"$set": {"status": "importing", "phase": "fetching_messages", "error_message": None,
+                  "updated_at": now_iso()}},
+    )
+    _spawn_import(archive_id, archive["channel_id"])
+    return await db.channel_archives.find_one({"id": archive_id}, {"_id": 0})
 
 
 @router.post("", response_model=ChannelArchiveDetail, status_code=201)
@@ -341,9 +393,13 @@ async def get_archived_attachment(
     message_id: str,
     attachment_id: str,
     request: Request,
-    _: AuthenticatedHelper = Depends(current_responsable),
+    helper: AuthenticatedHelper = Depends(current_helper),
 ) -> StreamingResponse:
-    archive = await archive_or_404(archive_id)
+    archive = await archive_or_404(archive_id, include_private=True)
+    allowed = (await is_operateur_helper(helper.id) if archive.get("private_room_id")
+               else await is_responsable_helper(helper.id))
+    if not allowed:
+        raise HTTPException(status_code=403, detail="Rôle Opérateur requis." if archive.get("private_room_id") else "Rôle Responsable requis.")
     message = next((item for item in archive.get("transcript", []) if item["id"] == message_id), None)
     if not message:
         raise HTTPException(status_code=404, detail="Message introuvable dans cette archive.")

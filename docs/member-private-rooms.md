@@ -19,4 +19,6 @@ leurs dates de création et d’expiration. `member_private_monthly` conserve le
 compteur mensuel de chaque membre. Le transcript et les pièces jointes sont
 synchronisés dans `channel_archives` toutes les cinq minutes. La fermeture
 manuelle ou automatique ne supprime le salon qu’après confirmation d’une
-dernière sauvegarde complète dans Iris.
+dernière sauvegarde complète dans Iris. Les Opérateurs consultent ces archives
+sur `/operateur/archives-salons-prives` ; elles restent séparées de la page des
+archives générales réservée aux Responsables.

@@ -338,5 +338,12 @@ async def current_responsable(request: Request) -> AuthenticatedHelper:
     return helper
 
 
+async def current_operateur(request: Request) -> AuthenticatedHelper:
+    helper = await current_helper(request)
+    if not await is_operateur_helper(helper.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Rôle Opérateur requis.")
+    return helper
+
+
 def create_state() -> str:
     return secrets.token_urlsafe(32)
