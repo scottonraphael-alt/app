@@ -10,6 +10,7 @@ NONE = discord.AllowedMentions.none()
 
 def command_sections(roles):
     public = [
+        ('/privé', 'Ouvrir un salon privé de 4 membres maximum, valable 24 h (3 par mois).'),
         ('/règlement', 'Lire les règles et les informations utiles du serveur.'),
         ('🆘 /crise', 'Ouvrir une ressource de soutien en privé.'),
         ('/infos-troubles', 'Consulter des informations générales en privé.'),

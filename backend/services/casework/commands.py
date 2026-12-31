@@ -435,6 +435,8 @@ async def install(client):
                 except Exception as exc:await error(interaction,exc)
             return command
         tree.add_command(app_commands.Command(name=name,description='Préparer un échange privé avec un membre',callback=invitation(kind)),guild=scope)
+    from services.private_rooms import install as install_private_rooms
+    await install_private_rooms(client,tree,scope)
     async def dossier(interaction:discord.Interaction):
         try:
             check(interaction);case=await db.case_tickets.find_one({'guild_id':str(interaction.guild_id),'channel_id':str(interaction.channel_id)})
@@ -451,5 +453,5 @@ async def install(client):
         if row.get('notification') and row['status']=='waiting':client.add_view(SupportDecision(row),message_id=int(row['notification']['message_id']))
         if row['status']=='open':client.add_view(RoomPanel(row['_id'],row=row))
     from services.discord_command_registration import upsert_commands
-    await upsert_commands(client,tree,scope,('panel','convocation','bulle','dossier','purgatoire'))
+    await upsert_commands(client,tree,scope,('panel','convocation','bulle','privé','dossier','purgatoire'))
     client.member_workflows_registered=True

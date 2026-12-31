@@ -38,6 +38,7 @@ from services.ticket_reminders import run_ticket_reminders
 from services.defouloir_reset import run as run_defouloir_reset
 from services.verification_runtime import run_departure_checks
 from services.community_prompts import run as run_community_prompts
+from services.private_rooms import run as run_private_rooms
 from services.project_reminders import run_project_reminders
 from services.announcement_publishing import run_announcements
 from services.sanction_actions import run as run_sanction_maintenance
@@ -234,6 +235,7 @@ async def startup() -> None:
         asyncio.create_task(supervise("community_prompts", run_community_prompts(moderation_client, _feature_stop_event))),
         asyncio.create_task(supervise("purgatory", run_purgatory(moderation_client, _feature_stop_event))),
         asyncio.create_task(supervise("member_casework", run_migration_runtime(moderation_client, _feature_stop_event))),
+        asyncio.create_task(supervise("private_rooms", run_private_rooms(moderation_client, _feature_stop_event))),
         asyncio.create_task(supervise("ticket_operations", run_operations(moderation_client, _feature_stop_event))),
         asyncio.create_task(supervise("ticket_maintenance", run_ticket_maintenance(moderation_client, _feature_stop_event))),
         asyncio.create_task(supervise("native_ticket_delivery", run_ticket_delivery(moderation_client, _feature_stop_event))),
