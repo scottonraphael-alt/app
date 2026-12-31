@@ -32,6 +32,8 @@ class Prompt:
     body: str
     image: str | None = None
     interval_days: int = 1
+    weekday: int | None = None
+    hour: int = 18
 
 
 PROMPTS = (
@@ -50,9 +52,20 @@ PROMPTS = (
         image='ma-journee.webp',
     ),
     Prompt(
-        'DRING- DRING ⏰', 1081957994125860912, 1081957992188088398, 0xFFA601,
-        "{mention} ### Il est l'heure de nous partager jusqu'à 3 choses positives à retenir de ta journée !\n\n"
-        " N'hésite pas à argumenter et à venir relire tes réponses quand les choses deviennent difficiles !",
+        'Objectif de la semaine', 1588286082817073152, 1081957992188088398, 0xFFA601,
+        "{mention}\n\nC’est le moment de te fixer un objectif pour cette nouvelle semaine !\n\n"
+        "Quelque chose que tu aimerais accomplir, essayer ou simplement prendre le temps de faire ?\n\n"
+        "Partage-le avec nous, et tu pourras revenir ici samedi pour faire le bilan.",
+        weekday=6,
+    ),
+    Prompt(
+        'Bilan de la semaine', 1588286082817073152, 1081957992188088398, 0xFFA601,
+        "{mention}\n\nAlors, as-tu réussi à atteindre ton objectif de la semaine ?\n\n"
+        "C’est le moment de faire le bilan et de prendre un temps d’introspection.\n"
+        "Qu’est-ce qui a bien fonctionné, qu’as-tu appris, et de quoi es-tu fier·e ?\n\n"
+        "Même si ton objectif n’est pas atteint, chaque pas compte : raconte-nous comment tu l’as vécu !",
+        weekday=5,
+        hour=10,
     ),
 )
 
@@ -133,12 +146,14 @@ async def tick(client, now=None):
     if os.getenv('COMMUNITY_PROMPTS_ENABLED', 'false').lower() != 'true' or not client.is_ready():
         return
     local = (now or datetime.now(timezone.utc)).astimezone(PARIS)
-    boundary = local.replace(hour=18, minute=0, second=0, microsecond=0)
-    if not boundary <= local < boundary + SEND_WINDOW:
-        return
     day = local.date()
     days_since_start = (day - CYCLE_START).days
     for prompt in PROMPTS:
+        boundary = local.replace(hour=prompt.hour, minute=0, second=0, microsecond=0)
+        if not boundary <= local < boundary + SEND_WINDOW:
+            continue
+        if prompt.weekday is not None and day.weekday() != prompt.weekday:
+            continue
         if days_since_start < 0 or days_since_start % prompt.interval_days:
             continue
         try:

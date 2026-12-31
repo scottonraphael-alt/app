@@ -286,10 +286,12 @@ Ce diagnostic n’applique aucune sanction, ne crée aucun ticket et ne publie a
 
 ### Rappels communautaires à 18 h
 
-OasisLink publie « Ma journée ? » et « Positivité » chaque jour à 18 h, heure de
-Paris. « Comment je me sens ? » suit un cycle de trois jours à la même heure,
-calé sur la publication BotGhost du 5 novembre 2026. Les cartes Components V2
-incluent les deux images originales et mentionnent chacune son propre rôle.
+OasisLink publie « Ma journée ? » chaque jour à 18 h, heure de Paris. Dans
+« Positivité », le message d’objectif de la semaine paraît le dimanche à 18 h,
+et le message de bilan le samedi à 10 h. « Comment je me sens ? » suit un cycle
+de trois jours à 18 h, calé sur la publication BotGhost du 5 novembre 2026. Les
+cartes Components V2 de « Comment je me sens ? » et « Ma journée ? » incluent
+leurs images originales ; chaque message mentionne son propre rôle.
 
 Pour basculer, désactiver ces trois programmations dans BotGhost, puis définir
 `COMMUNITY_PROMPTS_ENABLED=true` dans le `.env` du déploiement et recréer le
